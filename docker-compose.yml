@@ -1,0 +1,59 @@
+name: nova-terminal
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: nova
+      POSTGRES_PASSWORD: nova
+      POSTGRES_DB: nova
+    volumes:
+      - nova_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U nova -d nova']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - nova
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: '4000'
+      PERSISTENCE: postgres
+      DATABASE_URL: postgresql://nova:nova@db:5432/nova?schema=public
+      JWT_SECRET: ${JWT_SECRET:-nova-compose-dev-secret-rotate-in-production}
+      JWT_EXPIRES_IN: 7d
+      CLIENT_ORIGIN: http://localhost:8080
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - nova
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    restart: unless-stopped
+    ports:
+      - '8080:80'
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - nova
+
+volumes:
+  nova_pgdata:
+    driver: local
+
+networks:
+  nova:
+    driver: bridge

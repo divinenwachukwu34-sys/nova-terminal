@@ -1,0 +1,13 @@
+**/node_modules
+**/dist
+**/.vite
+**/coverage
+**/*.log
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+backend/data/*.json
+**/.DS_Store
+**/*.tsbuildinfo
